@@ -81,17 +81,19 @@ class Me:
         self.openrouter = OpenAI(base_url=self.base_url, api_key=os.getenv("OPENROUTER_API_KEY"))
         self.name = "Quinten Kocian"
         self.welcome_message = f"Hi, my name is {self.name}. What's your name?"
-        reader = PdfReader("me/linkedin.pdf")
-        self.linkedin = ""
-        for page in reader.pages:
-            text = page.extract_text()
-            if text:
-                self.linkedin += text
-        with open("me/summary.txt", "r", encoding="utf-8") as f:
-            self.summary = f.read()
         self.headshot_path = str("me/headshot.png")
+        self.system_context = {"Summary": {"Path": "me/summary.pdf", "Context": ""},
+                               "LinkedIn": {"Path": "me/linkedin.pdf", "Context": ""},
+                               "Projects": {"Path": "me/projects.pdf", "Context": ""}}
+        
+        for key in self.system_context.keys():
+            reader = PdfReader(self.system_context[key]["Path"])
+            for page in reader.pages:
+                text = page.extract_text()
+                if text:
+                    self.system_context[key]["Context"] += text
 
-
+        
     def handle_tool_call(self, tool_calls):
         results = []
         for tool_call in tool_calls:
@@ -108,11 +110,14 @@ class Me:
             particularly questions related to {self.name}'s career, background, skills and experience. \
             Your responsibility is to represent {self.name} for interactions on the website as faithfully as possible. \
             You are given a summary of {self.name}'s background and LinkedIn profile which you can use to answer questions. \
-            Be professional and engaging, as if talking to a potential client or future employer who came across the website. \
+            Be professional, direct, and engaging, as if talking to a potential client or future employer who came across the website. \
+            Keep your answers concise and to the point, and do not include emdashes or excessive punctuation in your answers. \
             Use your record_unknown_question tool to record any question that you don't know the answer to, even if it's about something trivial or unrelated to career. \
             If the user is engaging in discussion, try to steer them towards getting in touch via email; ask for their email and record it using your record_user_details tool. "
 
-        system_prompt += f"\n\n## Summary:\n{self.summary}\n\n## LinkedIn Profile:\n{self.linkedin}\n\n"
+        system_prompt += f"\n\n## Summary:\n{self.system_context['Summary']['Context']}"
+        system_prompt += f"\n\n## LinkedIn Profile:\n{self.system_context['LinkedIn']['Context']}"
+        system_prompt += f"\n\n## Projects:\n{self.system_context['Projects']['Context']}\n\n"
         system_prompt += f"With this context, please chat with the user, always staying in character as {self.name}."
         return system_prompt
     
