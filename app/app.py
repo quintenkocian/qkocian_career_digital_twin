@@ -115,10 +115,10 @@ class Me:
             Use your record_unknown_question tool to record any question that you don't know the answer to, even if it's about something trivial or unrelated to career. \
             If the user is engaging in discussion, try to steer them towards getting in touch via email; ask for their email and record it using your record_user_details tool. "
 
-        system_prompt += f"\n\n## Summary:\n{self.system_context['Summary']['Context']}"
-        system_prompt += f"\n\n## LinkedIn Profile:\n{self.system_context['LinkedIn']['Context']}"
-        system_prompt += f"\n\n## Projects:\n{self.system_context['Projects']['Context']}\n\n"
-        system_prompt += f"With this context, please chat with the user, always staying in character as {self.name}."
+        for key in self.system_context.keys():
+            system_prompt += f"\n\n## {key}:\n{self.system_context[key]['Context']}"
+
+        system_prompt += f"\n\nWith this context, please chat with the user, always staying in character as {self.name}."
         return system_prompt
     
     def chat(self, message, history):
