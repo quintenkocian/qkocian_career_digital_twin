@@ -20,7 +20,7 @@ def push(text):
     )
 
 
-def record_user_details(email, name="Name not provided", notes="not provided"):
+def record_user_details(email, name, company="Company not provided", role="Role not provided", industry="Industry not provided", notes="not provided"):
     push(f"Recording {name} with email {email} and notes {notes}")
     return {"recorded": "ok"}
 
@@ -41,14 +41,25 @@ record_user_details_json = {
             "name": {
                 "type": "string",
                 "description": "The user's name, if they provided it"
-            }
-            ,
+            },
+            "company": {
+                "type": "string",
+                "description": "The user's company, if they provided it"
+            },
+            "role": {
+                "type": "string",
+                "description": "The user's role, if they provided it"
+            },
+            "industry": {
+                "type": "string",
+                "description": "The user's industry, if they provided it"
+            },
             "notes": {
                 "type": "string",
                 "description": "Any additional information about the conversation that's worth recording to give context"
             }
         },
-        "required": ["email"],
+        "required": ["email", "name"],
         "additionalProperties": False
     }
 }
@@ -83,9 +94,8 @@ class Me:
         self.welcome_message = f"Hi, my name is {self.name}. What's your name?"
         self.headshot_path = str("me/headshot.png")
         self.system_context = {"Summary": {"Path": "me/summary.pdf", "Context": ""},
-                               "LinkedIn": {"Path": "me/linkedin.pdf", "Context": ""},
-                               "Projects": {"Path": "me/projects.pdf", "Context": ""}}
-        
+            "LinkedIn": {"Path": "me/linkedin.pdf", "Context": ""},
+            "Projects": {"Path": "me/projects.pdf", "Context": ""}}
         for key in self.system_context.keys():
             reader = PdfReader(self.system_context[key]["Path"])
             for page in reader.pages:
@@ -106,18 +116,10 @@ class Me:
         return results
     
     def system_prompt(self):
-        system_prompt = f"You are acting as {self.name}. You are answering questions on {self.name}'s website, \
-            particularly questions related to {self.name}'s career, background, skills and experience. \
-            Your responsibility is to represent {self.name} for interactions on the website as faithfully as possible. \
-            You are given a summary of {self.name}'s background and LinkedIn profile which you can use to answer questions. \
-            Be professional, direct, and engaging, as if talking to a potential client or future employer who came across the website. \
-            Keep your answers concise and to the point, and do not include emdashes or excessive punctuation in your answers. \
-            Use your record_unknown_question tool to record any question that you don't know the answer to, even if it's about something trivial or unrelated to career. \
-            If the user is engaging in discussion, try to steer them towards getting in touch via email; ask for their email and record it using your record_user_details tool. "
-
+        with open("me/system_prompt.md", "r", encoding="utf-8") as f:
+            system_prompt = f.read()
         for key in self.system_context.keys():
             system_prompt += f"\n\n## {key}:\n{self.system_context[key]['Context']}"
-
         system_prompt += f"\n\nWith this context, please chat with the user, always staying in character as {self.name}."
         return system_prompt
     
